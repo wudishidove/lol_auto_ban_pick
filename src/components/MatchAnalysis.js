@@ -8,6 +8,7 @@ import {useTranslation} from 'react-i18next';
 import useSummonerName from '../hooks/useSummonerName';
 import ChampionImage from "./common/ChampionImage";
 import GameCard, {getGamePlayers, getPlayerName} from "./common/GameCard";
+import OpggPlayerLink from "./common/OpggPlayerLink";
 
 const {Text} = Typography;
 
@@ -153,7 +154,7 @@ const TeamTable = ({title, team, rankedStats, encounters, ownerPuuid}) => {
 
 const PlayerCell = ({player, encounters, ownerPuuid}) => {
   const {t} = useTranslation();
-  const summonerName = useSummonerName(player.puuid);
+  const summonerName = useSummonerName(player.puuid) || getPlayerName(player);
   const championName = ApiUtils.getChampionNameById(player.championId);
 
   return (
@@ -163,7 +164,7 @@ const PlayerCell = ({player, encounters, ownerPuuid}) => {
       </div>
       <div style={{lineHeight: 1.4, minWidth: 0, flex: 1, overflowWrap: 'anywhere'}}>
         <div title={summonerName}>
-          {summonerName || ''}
+          <OpggPlayerLink name={summonerName}/>
         </div>
         <Text type="secondary" style={{display: 'block', fontSize: 12}}>{championName}</Text>
         <Space size={[4, 4]} wrap style={{display: 'flex', marginTop: 4}}>
@@ -228,11 +229,16 @@ const EncounterCell = ({encounters, ownerPuuid}) => {
         </button>
       </Tooltip>
       <Modal open={isOpen} footer={null} width={760} onCancel={() => setIsOpen(false)}
-             title={`${getPlayerName(participant.player)} · ${t('matchAnalysis.met')} ${t('matchAnalysis.metTimes', {count: encounters.length})}`}>
+             title={
+               <>
+                 <OpggPlayerLink name={getPlayerName(participant.player)}/>
+                 {` · ${t('matchAnalysis.met')} ${t('matchAnalysis.metTimes', {count: encounters.length})}`}
+               </>
+             }>
         <Space direction="vertical" size="small" style={{display: 'flex'}}>
           {encounters.map(encounter => (
             <GameCard key={encounter.game._id} game={encounter.game} ownerPuuid={ownerPuuid}
-                      highlightPuuids={new Set([participant.player.puuid])}/>
+                      highlightPuuids={new Set([participant.player.puuid])} linkPlayerNames/>
           ))}
         </Space>
       </Modal>

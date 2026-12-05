@@ -3,22 +3,23 @@ import ApiUtils from '../api/api-utils';
 
 
 function useSummonerName(puuid) {
-  const [summonerName, setSummonerName] = useState('');
+  const [summoner, setSummoner] = useState(null);
 
   useEffect(() => {
-    const fetchSummonerName = async () => {
-      const summonerData = await ApiUtils.getSummonerByPuuidFromCache(puuid);
-      if (summonerData) {
-        setSummonerName(summonerData.gameName || summonerData.internalName);
-      }
-    };
+    if (!puuid) return;
 
-    if (puuid) {
-      fetchSummonerName();
-    }
+    let cancelled = false;
+    ApiUtils.getSummonerByPuuidFromCache(puuid).then(data => {
+      if (!cancelled) setSummoner({puuid, data});
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [puuid]);
 
-  return summonerName;
+  const data = summoner?.puuid === puuid ? summoner?.data : null;
+  if (data?.gameName && data.tagLine) return `${data.gameName}#${data.tagLine}`;
+  return data?.gameName || data?.internalName || '';
 }
 
 export default useSummonerName;

@@ -3,6 +3,7 @@ import {Card, Space, Tag, Typography} from "antd";
 import {useTranslation} from 'react-i18next';
 import ApiUtils from "../../api/api-utils";
 import ChampionImage from "./ChampionImage";
+import OpggPlayerLink from "./OpggPlayerLink";
 
 const {Text} = Typography;
 
@@ -27,7 +28,7 @@ export function getGamePlayers(data) {
 }
 
 // 一場對戰的雙方玩家與戰績，highlightPuuids 裡的玩家會標色
-const GameCard = ({game, ownerPuuid, highlightPuuids}) => {
+const GameCard = ({game, ownerPuuid, highlightPuuids, linkPlayerNames}) => {
   const {t} = useTranslation();
   const players = getGamePlayers(game.data);
   const me = players.find(participant => participant.player.puuid === ownerPuuid);
@@ -52,7 +53,7 @@ const GameCard = ({game, ownerPuuid, highlightPuuids}) => {
             {players.filter(participant => participant.teamId === teamId).map(participant => (
               <TeamMember key={participant.participantId} participant={participant}
                           isHighlighted={!!highlightPuuids?.has(participant.player.puuid)}
-                          isMe={participant.player.puuid === ownerPuuid}/>
+                          isMe={participant.player.puuid === ownerPuuid} linkPlayerNames={linkPlayerNames}/>
             ))}
           </div>
         ))}
@@ -61,9 +62,10 @@ const GameCard = ({game, ownerPuuid, highlightPuuids}) => {
   );
 };
 
-const TeamMember = ({participant, isHighlighted, isMe}) => {
+const TeamMember = ({participant, isHighlighted, isMe, linkPlayerNames}) => {
   const {t} = useTranslation();
   const {player, championId, stats = {}} = participant;
+  const name = getPlayerName(player);
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 6, padding: '2px 4px', borderRadius: 4,
@@ -71,7 +73,7 @@ const TeamMember = ({participant, isHighlighted, isMe}) => {
     }}>
       <ChampionImage width={26} height={26} championId={championId}/>
       <Text strong={isHighlighted || isMe} ellipsis style={{flex: 1, minWidth: 0}}>
-        {getPlayerName(player)}
+        {linkPlayerNames ? <OpggPlayerLink name={name}/> : name}
         {isMe && <Tag style={{marginLeft: 6}}>{t('matchHistory.me')}</Tag>}
       </Text>
       <Text type="secondary" style={{whiteSpace: 'nowrap', fontSize: 12}}>
