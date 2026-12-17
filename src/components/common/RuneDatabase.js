@@ -53,13 +53,24 @@ class RuneDatabase {
       ...profile,
       _id,
       championId: Number(profile.championId),
-      enemyChampionId: Number(profile.enemyChampionId) || 0,
+      enemyChampionId: Number(profile.enemyChampionId) || ANY_ENEMY,
       updatedAt: Date.now(),
     };
+    // 編輯符文時保留原位置的設定，解除通用鎖定時重設。
+    if (doc.enemyChampionId === ANY_ENEMY && doc.pinned && existing?.skipAutoMatchups) {
+      doc.skipAutoMatchups = true;
+    } else {
+      delete doc.skipAutoMatchups;
+    }
     delete doc._rev;
     if (existing) doc._rev = existing._rev;
     await this.getDB().put(doc);
     return doc;
+  }
+
+  static async setSkipAutoMatchups(profile, checked) {
+    const generic = await this.getProfile(profile.lane, profile.championId, ANY_ENEMY);
+    if (generic?.pinned) await this.getDB().put({...generic, skipAutoMatchups: checked});
   }
 
   // 存對位設定檔時，這隻英雄在這路還沒有通用設定檔，就用同一份符文補存一份通用的

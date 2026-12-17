@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Alert, Button, Card, Empty, Input, Popconfirm, Segmented, Space, Switch, Tag, Tooltip, Typography} from "antd";
+import {Alert, Button, Card, Checkbox, Empty, Input, Popconfirm, Segmented, Space, Switch, Tag, Tooltip, Typography} from "antd";
 import {
   CheckOutlined, DeleteOutlined, DownOutlined, EditOutlined, LockFilled, PlusOutlined, QuestionCircleOutlined,
   SearchOutlined, ThunderboltOutlined, UnlockOutlined, UpOutlined
@@ -214,6 +214,7 @@ function RuneProfiles(props) {
         </Empty>}
 
       {sortedGroups.map(list => {
+        const generic = list.find(profile => profile.enemyChampionId === ANY_ENEMY);
         const key = `${list[0].championId}:${list[0].lane}`;
         const expanded = expandedGroups.has(key);
         const query = expanded ? (matchupSearch[key] ?? '').trim() : '';
@@ -231,8 +232,16 @@ function RuneProfiles(props) {
                   </Space>
                 }
                 extra={
-                  <Button type="link" size="small" icon={<PlusOutlined/>}
-                          onClick={() => props.onAddFor(list[0])}>{t('runes.addMatchup')}</Button>
+                  <Space>
+                    <Tooltip title={t('runes.skipAutoMatchupsHint')}>
+                      <Checkbox disabled={!generic?.pinned} checked={!!generic?.skipAutoMatchups}
+                                onChange={event => props.onSkipAutoMatchups(generic, event.target.checked)}>
+                        {t('runes.skipAutoMatchups')}
+                      </Checkbox>
+                    </Tooltip>
+                    <Button type="link" size="small" icon={<PlusOutlined/>}
+                            onClick={() => props.onAddFor(list[0])}>{t('runes.addMatchup')}</Button>
+                  </Space>
                 }>
             {expanded &&
               <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4}}>

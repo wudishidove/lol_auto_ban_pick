@@ -116,6 +116,8 @@
     "filterChampion": "Filter champion",
     "add": "New profile",
     "addMatchup": "Add matchup",
+    "skipAutoMatchups": "Skip auto-recording matchups",
+    "skipAutoMatchupsHint": "Pin the general profile to stop automatically adding or updating matchups for this champion and lane. Unpinning clears this option.",
     "showMatchups": "Show {{count}} more matchups",
     "hideMatchups": "Collapse matchups",
     "searchMatchup": "Search matchups",

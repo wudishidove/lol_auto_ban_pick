@@ -96,6 +96,7 @@ function Runes(props) {
                       onEdit={(profile) => setEditor({source: profileSource.MANUAL, draft: profile})}
                       onDelete={(profile) => RuneDatabase.deleteProfile(profile._id)}
                       onTogglePin={(profile) => RuneDatabase.saveProfile({...profile, pinned: !profile.pinned})}
+                      onSkipAutoMatchups={(profile, checked) => RuneDatabase.setSkipAutoMatchups(profile, checked)}
                       onApply={(profile) => applyProfile(profile)}
                       onGotoMatches={() => setActiveTab(tabKey.MATCHES)}/>
       ),

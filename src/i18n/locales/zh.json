@@ -116,6 +116,8 @@
     "filterChampion": "篩選英雄",
     "add": "新增設定檔",
     "addMatchup": "新增對位",
+    "skipAutoMatchups": "不自動記錄對位",
+    "skipAutoMatchupsHint": "鎖定通用符文後可勾選，停止自動新增或更新此英雄在這條路的對位。解除鎖定會取消勾選。",
     "showMatchups": "展開其他 {{count}} 個對位",
     "hideMatchups": "收合對位",
     "searchMatchup": "搜尋對位英雄",

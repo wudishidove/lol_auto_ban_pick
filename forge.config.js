@@ -19,6 +19,8 @@ module.exports = {
       "^/docs",
       "^/todolist.json",
       "^/CLAUDE.md",
+      "^/[Aa][Gg][Ee][Nn][Tt][Ss]\\.md$",
+      "^/screenshot\\.jpg$",
       "^/donate.md",
       "^/\\.github",
       "^/yarn-error.log"

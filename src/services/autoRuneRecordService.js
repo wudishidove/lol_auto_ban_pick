@@ -4,7 +4,7 @@ import ApiUtils from "../api/api-utils";
 import RuneDatabase from "../components/common/RuneDatabase";
 import withErrorBoundary from "../components/error/withErrorBoundary";
 import {getLocalPlayer, getMyLane, log} from "./champSelectUtils";
-import {isCompletePerks, isCompleteSpells, profileSource, summarizeGame} from "./runeUtils";
+import {ANY_ENEMY, isCompletePerks, isCompleteSpells, profileSource, summarizeGame} from "./runeUtils";
 
 const PENDING_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000; // 對戰紀錄一直查不到就放棄
 const REMAKE_MAX_DURATION_SECONDS = 300; // 重開的場次不記錄
@@ -70,8 +70,11 @@ const AutoRuneRecordService = (props) => {
         if (!game?.gameId) continue; // 對戰紀錄還沒產生，下次階段變更時再試
         const summary = summarizeGame(game, puuid);
         if (summary && game.gameDuration >= REMAKE_MAX_DURATION_SECONDS) {
+          const genericProfile = await RuneDatabase.getProfile(summary.lane, summary.championId, ANY_ENEMY);
           const existing = await RuneDatabase.getProfile(summary.lane, summary.championId, summary.enemyChampionId);
-          if (existing?.pinned) {
+          if (genericProfile?.pinned && genericProfile.skipAutoMatchups) {
+            log(`AutoRuneRecordService ${genericProfile._id} skips matchup recording`);
+          } else if (existing?.pinned) {
             log(`AutoRuneRecordService ${existing._id} is pinned, skip`);
           } else {
             const spellIds = [summary.spellIds, record.spellIds].find(isCompleteSpells);
