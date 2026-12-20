@@ -1,5 +1,6 @@
 const ConfigReducer = (prevState = {
   isAutoAccept: true,
+  isDuoNotificationEnabled: false,
   isShowRecentTeammate: true,
   recentTeammateCheckGameCount: 20,
   isShowTeammateRanked: true,

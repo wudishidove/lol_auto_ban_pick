@@ -124,6 +124,13 @@ function Main(props) {
           }}/>
         </Space>
 
+        <Space wrap>
+          <label htmlFor="duo-notification-btn" style={{userSelect: "none", fontSize: 16}}>
+            {t('main.duoNotification')}
+          </label>
+          <Switch id="duo-notification-btn" checked={props.isDuoNotificationEnabled}
+                  onChange={props.changeDuoNotification}/>
+        </Space>
         <AutoBan/>
         <RecentTeammates/>
         <Space>
@@ -164,6 +171,7 @@ function Main(props) {
 const mapStateToProps = (state) => {
   return {
     isAutoAccept: state.ConfigReducer.isAutoAccept,
+    isDuoNotificationEnabled: state.ConfigReducer.isDuoNotificationEnabled,
     isShowTeammateRanked: state.ConfigReducer.isShowTeammateRanked,
     showTeammateRankedType: state.ConfigReducer.showTeammateRankedType,
     appState: state.GameReducer.appState,
@@ -174,6 +182,9 @@ const mapStateToProps = (state) => {
 }
 
 const mapDispatchToProp = {
+  changeDuoNotification(enabled) {
+    return {type: "change-configValues", data: {isDuoNotificationEnabled: enabled}}
+  },
   changeIsAutoAccept(data) {
     return {
       type: "change-isAutoAccept",

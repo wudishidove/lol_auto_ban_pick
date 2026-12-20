@@ -5,6 +5,7 @@ import {showTeammateRankedType} from "./redux/reducers/ConfigReducer"
 import ApiUtils from "./api/api-utils";
 import RecentTeammatesService from './services/recentTeammatesService'
 import RecentGamesSyncService from './services/recentGamesSyncService'
+import {getMatchDuos} from './services/premades'
 import AutoBanService from './services/autoBanService'
 import AutoPickIntentService from './services/autoPickIntentService'
 import UpdateService from './services/updateService'
@@ -17,6 +18,31 @@ import {useTranslation} from 'react-i18next';
 import Test from './components/Test'
 
 const {ipcRenderer} = window.require('electron');
+
+async function notifyDuos(gameData, t) {
+  if (!gameData?.gameId || !store.getState().ConfigReducer.isDuoNotificationEnabled) return;
+  const puuid = await ApiUtils.getCurrentSummonerPuuid();
+  const {GameReducer, ConfigReducer} = store.getState();
+  if (!ConfigReducer.isDuoNotificationEnabled || GameReducer.gamePhase !== 'InProgress' ||
+      GameReducer.gameflowSession?.gameData?.gameId !== gameData.gameId) return;
+  const duos = getMatchDuos(gameData, puuid);
+  if (!duos) return;
+
+  const playerName = player => {
+    const name = player.championId && ApiUtils.getChampionNameById(player.championId);
+    return typeof name === 'string' && name !== String(player.championId)
+      ? name : player.gameName || player.summonerName || name || '?';
+  };
+  const format = groups => groups.map(pair => pair.map(playerName).join(' + ')).join(' / ') || t('main.noDuos');
+  ipcRenderer.send('notify-duos', {
+    gameId: gameData.gameId,
+    title: t('main.duoTitle'),
+    content: [
+      t('main.enemyDuos', {pairs: format(duos.enemies)}),
+      t('main.allyDuos', {pairs: format(duos.allies)}),
+    ].join('\n'),
+  });
+}
 
 const App = (props) => {
   const {t, i18n} = useTranslation();
@@ -55,8 +81,9 @@ const App = (props) => {
       ApiUtils.getGameflowSession()
         .then(response => {
           console.log("getGameflowSession ", response.data);
-          delete response.data.map.assets
+          delete response.data.map?.assets
           props.changeGameflowSession(response.data)
+          return notifyDuos(response.data.gameData, i18n.t.bind(i18n))
         })
         .catch(error => console.error(error));
     });

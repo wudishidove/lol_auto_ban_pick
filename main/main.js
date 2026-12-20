@@ -339,6 +339,15 @@ function handleOnGameflowPhase(payload) {
   handleGamePhase(phase)
 }
 
+// 免安裝版直接透過既有的系統匣圖示發送 Windows 通知。
+let lastDuoGameId;
+ipcMain.on('notify-duos', (_, {gameId, title, content}) => {
+  if (process.platform !== 'win32' || !tray || tray.isDestroyed()) return;
+  if (!gameId || gameId === lastDuoGameId) return;
+  tray.displayBalloon({title, content, iconType: 'info'});
+  lastDuoGameId = gameId;
+});
+
 ipcMain.on('switch-native-theme', (_, message) => {
   if (['dark', 'light'].includes(message)) {
     nativeTheme.themeSource = message

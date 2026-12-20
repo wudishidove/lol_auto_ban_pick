@@ -9,6 +9,7 @@ import useSummonerName from '../hooks/useSummonerName';
 import ChampionImage from "./common/ChampionImage";
 import GameCard, {getGamePlayers, getPlayerName} from "./common/GameCard";
 import OpggPlayerLink from "./common/OpggPlayerLink";
+import {groupPremades} from "../services/premades";
 
 const {Text} = Typography;
 
@@ -79,16 +80,6 @@ function getEncounters(games, ownerPuuid, players, lobbyMembers, currentGameId) 
     });
   });
   return encounters;
-}
-
-// 依 teamParticipantId 分組，人數多的組排前面，同組玩家相鄰
-function groupPremades(team) {
-  const groups = team.reduce((acc, player) => {
-    const id = player.teamParticipantId;
-    acc[id] = acc[id] ? [...acc[id], player] : [player];
-    return acc;
-  }, {});
-  return Object.values(groups).sort((a, b) => b.length - a.length);
 }
 
 const TeamTable = ({title, team, rankedStats, encounters, ownerPuuid}) => {
