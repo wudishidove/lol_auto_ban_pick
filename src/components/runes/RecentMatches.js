@@ -25,7 +25,7 @@ function isSameMatchLoadout(profile, match) {
 }
 
 // 近期對戰列表，按星號把該場符文存成設定檔
-function RecentMatches({runeData, profiles, gamePhase, authPort, onStar, onUnstar}) {
+function RecentMatches({runeData, profiles, gamePhase, authPort, onStar, onUnstar, builds, onBuild, filter, onClear}) {
   const {t} = useTranslation();
   const [matches, setMatches] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -101,6 +101,8 @@ function RecentMatches({runeData, profiles, gamePhase, authPort, onStar, onUnsta
     );
   };
 
+  const filtered = filter ? matches.filter(m => m.championId === filter.championId && m.lane === filter.lane
+    && (!filter.enemyChampionId || m.enemyChampionId === filter.enemyChampionId)) : matches;
   const columns = [
     {
       title: t('runes.matches.time'), key: 'time',
@@ -135,6 +137,15 @@ function RecentMatches({runeData, profiles, gamePhase, authPort, onStar, onUnsta
       )
     },
     {
+      title: t('build.short'), key: 'build', fixed: 'right', width: 78,
+      render: (_, match) => {
+        const saved = builds.find(b => b.gameId === match.gameId);
+        return <Button size="small" type={saved ? 'primary' : 'default'} onClick={() => onBuild(saved || match)}>
+          {t(saved ? 'runes.edit' : 'build.record')}
+        </Button>;
+      }
+    },
+    {
       title: t('runes.matches.saveColumn'), key: 'star', align: 'center', fixed: 'right', width: 64,
       render: (_, match) => renderStar(match)
     },
@@ -143,6 +154,10 @@ function RecentMatches({runeData, profiles, gamePhase, authPort, onStar, onUnsta
   return (
     <Space direction="vertical" size="middle" style={{display: 'flex'}}>
       <Space wrap>
+        {filter && <Tag closable color="blue" onClose={onClear}>
+          {ApiUtils.getChampionNameById(filter.championId)} · {t('banPick.lanes.' + filter.lane)}
+          {filter.enemyChampionId ? ' vs ' + ApiUtils.getChampionNameById(filter.enemyChampionId) : ''}
+        </Tag>}
         <Button icon={<ReloadOutlined/>} loading={isLoading} disabled={isBusyPhase} onClick={load}>
           {t('runes.matches.refresh')}
         </Button>
@@ -150,7 +165,7 @@ function RecentMatches({runeData, profiles, gamePhase, authPort, onStar, onUnsta
       </Space>
       {hasError && <Alert type="warning" showIcon message={t('runes.matches.loadFailed')}/>}
       <Table rowKey="gameId" size="small" pagination={false} loading={isLoading} scroll={{x: 'max-content'}}
-             columns={columns} dataSource={matches}
+             columns={columns} dataSource={filtered}
              locale={{emptyText: t('runes.matches.empty')}}/>
     </Space>
   );

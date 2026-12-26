@@ -12,6 +12,7 @@ import ChampionImage from "../common/ChampionImage";
 import ChampionSelect from "./ChampionSelect";
 import {filterChampion} from "../banPick/ChampionPrioritySelect";
 import RuneSummary from "./RuneIcons";
+import {BuildTimeline} from './BuildHistory';
 
 const {Text} = Typography;
 const ALL_LANES = 'all';
@@ -135,7 +136,10 @@ function RuneProfiles(props) {
     );
   };
 
-  const renderProfileRow = (profile) => (
+  const renderProfileRow = (profile) => {
+    const latest = profile.enemyChampionId !== ANY_ENEMY && props.builds.find(b =>
+      b.lane === profile.lane && b.championId === profile.championId && b.enemyChampionId === profile.enemyChampionId);
+    return (
     <div key={profile._id}
          style={{display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', flexWrap: 'wrap'}}>
       <div style={{width: 130, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
@@ -151,6 +155,7 @@ function RuneProfiles(props) {
                      spellIds={profile.spellIds} isCompact/>
       </div>
       <Space size={0}>
+        <Button type="link" size="small" onClick={() => props.onBuilds(profile)}>{t('build.title')}</Button>
         <Tooltip title={profile.pinned ? t('runes.pinnedHint') : t('runes.unpinnedHint')}>
           <Button type="text" onClick={() => props.onTogglePin(profile)}
                   icon={profile.pinned ? <LockFilled style={{color: '#faad14'}}/> : <UnlockOutlined/>}/>
@@ -166,10 +171,15 @@ function RuneProfiles(props) {
           <Button type="text" danger icon={<DeleteOutlined/>}/>
         </Popconfirm>
       </Space>
+      {latest && <div style={{flexBasis: '100%'}}>
+        <BuildTimeline steps={latest.steps.slice(0, 3)} items={props.catalog}/>
+        {latest.steps.length > 3 && <Text type="secondary"> +{latest.steps.length - 3}</Text>}
+      </div>}
     </div>
-  );
+    );
+  };
 
-  // 依 英雄+路線 分組，最近更新的組排前面；組內通用排最前，其餘依更新時間
+  // 選角中的英雄與分路優先，其他組依最近更新排序。組內仍以通用符文為首。
   const groups = new Map();
   profiles
     .filter(profile => laneFilter === ALL_LANES || profile.lane === laneFilter)
@@ -179,11 +189,15 @@ function RuneProfiles(props) {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(profile);
     });
+  const currentGroup = runeApplyState?.gameId
+    ? groups.get(`${runeApplyState.championId}:${runeApplyState.lane}`)
+    : null;
   const sortedGroups = [...groups.values()]
     .map(list => list.sort((a, b) =>
       (a.enemyChampionId === ANY_ENEMY ? -1 : 0) - (b.enemyChampionId === ANY_ENEMY ? -1 : 0)
       || (b.updatedAt ?? 0) - (a.updatedAt ?? 0)))
-    .sort((a, b) => Math.max(...b.map(item => item.updatedAt ?? 0)) - Math.max(...a.map(item => item.updatedAt ?? 0)));
+    .sort((a, b) => Number(b === currentGroup) - Number(a === currentGroup)
+      || Math.max(...b.map(item => item.updatedAt ?? 0)) - Math.max(...a.map(item => item.updatedAt ?? 0)));
 
   return (
     <Space direction="vertical" size="middle" style={{display: 'flex'}}>

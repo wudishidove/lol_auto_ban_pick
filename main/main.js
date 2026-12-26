@@ -427,6 +427,7 @@ ipcMain.on('init-set-config-ack', (event, data) => {
 });
 
 initUpdater(ipcMain, () => win, () => quitApp(1500));
+require('./replayBuild').register(ipcMain, () => win, () => global.auth);
 
 function handleGamePhase(phase) {
   const mainWindow = BrowserWindow.fromId(mainWinId).webContents;

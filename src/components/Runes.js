@@ -11,8 +11,11 @@ import {applyProfileToClient, describeApplyError} from "../services/runeApplyUti
 import RuneProfiles from "./runes/RuneProfiles";
 import RecentMatches from "./runes/RecentMatches";
 import RuneProfileEditor from "./runes/RuneProfileEditor";
+import BuildHistory from './runes/BuildHistory';
+import BuildEditor from './runes/BuildEditor';
+import {getBuilds, saveBuild, deleteBuild, loadItems} from '../services/buildHistory';
 
-const tabKey = Object.freeze({PROFILES: 'profiles', MATCHES: 'matches'});
+const tabKey = Object.freeze({PROFILES: 'profiles', MATCHES: 'matches', BUILDS: 'builds'});
 
 function Runes(props) {
   const {t} = useTranslation();
@@ -22,6 +25,26 @@ function Runes(props) {
   const [messageApi, messageHolder] = message.useMessage();
   const [activeTab, setActiveTab] = useState(tabKey.PROFILES);
   const [profiles, setProfiles] = useState([]);
+  const [builds, setBuilds] = useState([]);
+  const [buildMatch, setBuildMatch] = useState(null);
+  const [buildFilter, setBuildFilter] = useState(null);
+  const [catalog, setCatalog] = useState(new Map());
+  useEffect(() => {
+    getBuilds().then(setBuilds).catch(() => messageApi.error(t('build.loadFailed')));
+  }, []);
+  useEffect(() => {
+    let ignore = false;
+    loadItems(props.authPort, config.language).then(data => {
+      if (!ignore) setCatalog(data);
+    }).catch(() => { if (!ignore) messageApi.warning(t('build.catalog')); });
+    return () => { ignore = true; };
+  }, [props.authPort, config.language]);
+  const showBuilds = profile => {
+    setBuildFilter(profile);
+    const hasHistory = builds.some(b => b.championId === profile.championId && b.lane === profile.lane
+      && (!profile.enemyChampionId || b.enemyChampionId === profile.enemyChampionId));
+    setActiveTab(hasHistory ? tabKey.BUILDS : tabKey.MATCHES);
+  };
   // 編輯器狀態，例: {draft, notice, source}，null 代表關閉
   const [editor, setEditor] = useState(null);
 
@@ -86,6 +109,7 @@ function Runes(props) {
       label: t('runes.profilesTab'),
       children: (
         <RuneProfiles config={config} profiles={profiles} runeData={runeData} championOptions={championOptions}
+                      builds={builds} catalog={catalog} onBuilds={showBuilds}
                       runeApplyState={props.runeApplyState}
                       changeConfigValues={props.changeConfigValues}
                       onAdd={() => setEditor({source: profileSource.MANUAL, draft: null})}
@@ -106,17 +130,40 @@ function Runes(props) {
       label: t('runes.matchesTab'),
       children: (
         <RecentMatches runeData={runeData} profiles={profiles} gamePhase={props.gamePhase}
+                       builds={builds} onBuild={setBuildMatch} filter={buildFilter} onClear={() => setBuildFilter(null)}
                        authPort={props.authPort}
                        onStar={openStarEditor}
                        onUnstar={(profile) => RuneDatabase.deleteProfile(profile._id)}/>
       ),
+    },
+    {
+      key: tabKey.BUILDS,
+      label: t('build.title'),
+      children: <BuildHistory builds={builds} items={catalog} onEdit={setBuildMatch}
+                  filter={buildFilter} onClear={() => setBuildFilter(null)}
+                  onRecent={() => setActiveTab(tabKey.MATCHES)}
+                  onDelete={async match => {
+                    try {
+                      await deleteBuild(match);
+                      setBuilds(await getBuilds());
+                    } catch { messageApi.error(t('build.saveFailed')); }
+                  }}/>,
     },
   ];
 
   return (
     <div>
       {messageHolder}
-      <Tabs activeKey={activeTab} onChange={setActiveTab} items={items}/>
+      <Tabs activeKey={activeTab} onChange={key => { setBuildFilter(null); setActiveTab(key); }} items={items}/>
+      {buildMatch && <BuildEditor match={buildMatch} items={catalog} online={!!props.authPort}
+        onClose={() => setBuildMatch(null)}
+        onSave={async (steps, recorded) => {
+          await saveBuild(buildMatch, steps, recorded);
+          setBuilds(await getBuilds());
+          setBuildMatch(null);
+          setActiveTab(tabKey.BUILDS);
+          messageApi.success(t('build.saved'));
+        }}/>}
       <RuneProfileEditor open={!!editor} draft={editor?.draft} notice={editor?.notice}
                          existingIds={profiles.map(profile => profile._id)}
                          championOptions={championOptions} runeData={runeData}

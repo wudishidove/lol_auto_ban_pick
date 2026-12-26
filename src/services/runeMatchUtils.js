@@ -36,8 +36,8 @@ export async function loadRecentLaneMatches() {
   let hasNewGame = false;
   for (const game of games) {
     const cachedSummary = cached.get(game.gameId)?.summary;
-    // 舊版快取的摘要沒有召喚師技能，要重抓一次
-    if (cached.has(game.gameId) && (!cachedSummary || cachedSummary.spellIds)) {
+    // 舊版快取的摘要缺少召喚師技能或裝備，要重抓一次
+    if (cached.has(game.gameId) && (!cachedSummary || (cachedSummary.spellIds && cachedSummary.finalItems))) {
       if (cachedSummary) summaries.push(cachedSummary);
       continue;
     }

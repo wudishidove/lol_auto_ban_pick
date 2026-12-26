@@ -77,6 +77,9 @@ export function summarizeGame(game, puuid) {
   return {
     gameId: game.gameId,
     gameCreation: game.gameCreation,
+    duration: game.gameDuration,
+    kda: [stats.kills, stats.deaths, stats.assists],
+    finalItems: Array.from({length: 6}, (_, i) => stats['item' + i]).filter(Boolean),
     queueId: game.queueId,
     win: !!stats.win,
     lane: lanes[index],
